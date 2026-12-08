@@ -9,7 +9,7 @@ export const router = Router();
 const analyst = requireRoles('ANALISTA', 'ADMIN');
 
 router.get('/health', asyncHandler(getHealth));
-router.post('/evaluaciones', requireRoles('SOLICITANTE', 'ANALISTA', 'ADMIN'), validateBody(evaluationSchema), asyncHandler(postEvaluation));
+router.post(['/evaluar', '/evaluaciones'], requireRoles('SOLICITANTE', 'ANALISTA', 'ADMIN'), validateBody(evaluationSchema), asyncHandler(postEvaluation));
 router.get('/evaluaciones', analyst, asyncHandler(listEvaluations));
 router.get('/modelos/activo', analyst, asyncHandler(getActive));
 router.put('/modelos/activo', requireRoles('ADMIN'), validateBody(z.object({ slot: z.enum(['BLUE', 'GREEN']) })), asyncHandler(putActive));

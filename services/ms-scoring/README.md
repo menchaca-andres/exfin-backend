@@ -4,7 +4,7 @@ El gateway usa el prefijo `/api/scoring`. Las rutas siguientes son relativas al 
 
 | Método y ruta | Acceso | Contrato |
 | --- | --- | --- |
-| `POST /evaluaciones` | SOLICITANTE, ANALISTA, ADMIN | `{ solicitudId, solicitanteId, ci, metadataDemografica? }`. SOLICITANTE usa su propio ID. Una solicitud ya evaluada devuelve la misma decisión al reintentar. |
+| `POST /evaluar` o `POST /evaluaciones` | SOLICITANTE, ANALISTA, ADMIN | `{ solicitudId, solicitanteId, ci, metadataDemografica? }`. SOLICITANTE usa su propio ID. Una solicitud ya evaluada devuelve la misma decisión al reintentar. |
 | `GET /evaluaciones` | ANALISTA, ADMIN | Las últimas 20 decisiones. |
 | `GET /modelos/activo` | ANALISTA, ADMIN | Slot, versión y umbral actuales. |
 | `PUT /modelos/activo` | ADMIN | `{ "slot": "BLUE" }` o `{ "slot": "GREEN" }`. Las evaluaciones que ya tomaron la versión conservan ese modelo. |
