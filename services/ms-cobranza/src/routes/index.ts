@@ -1,9 +1,16 @@
 import { Router } from 'express';
-import { asyncHandler } from '@neolend/shared';
+import { validateBody } from '@neolend/shared';
+import { CobranzaController } from '../controllers/cobranza.controller';
 import { getHealth } from '../controllers/health.controller';
+import { sharedCobranzaService } from '../events/consumers/event.consumer';
+import { acuerdoCobranzaSchema, adelantarRelojSchema } from '../schemas/cobranza.schema';
 
 export const router = Router();
 
-router.get('/health', asyncHandler(getHealth));
+const cobranzaController = new CobranzaController(sharedCobranzaService);
 
-// Mount your domain routes below for HU-08 (I5)
+router.get('/health', getHealth);
+router.get('/resumen', cobranzaController.resumen);
+router.post('/reloj/adelantar', validateBody(adelantarRelojSchema), cobranzaController.adelantarReloj);
+router.post('/cuotas/:id/pagar', cobranzaController.registrarPago);
+router.post('/acuerdos', validateBody(acuerdoCobranzaSchema), cobranzaController.crearAcuerdo);
