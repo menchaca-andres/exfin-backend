@@ -1,0 +1,41 @@
+FROM node:22-alpine AS builder
+WORKDIR /app
+
+ARG SERVICE_NAME
+
+COPY package.json tsconfig.base.json ./
+COPY packages/shared/package.json packages/shared/
+COPY services/gateway/package.json services/gateway/
+COPY services/simuladores/package.json services/simuladores/
+COPY services/ms-solicitudes/package.json services/ms-solicitudes/
+COPY services/ms-scoring/package.json services/ms-scoring/
+COPY services/ms-creditos/package.json services/ms-creditos/
+COPY services/ms-desembolsos/package.json services/ms-desembolsos/
+COPY services/ms-cobranza/package.json services/ms-cobranza/
+COPY services/ms-inversionistas/package.json services/ms-inversionistas/
+COPY services/ms-fraude/package.json services/ms-fraude/
+COPY services/ms-educacion/package.json services/ms-educacion/
+COPY services/ms-auditoria/package.json services/ms-auditoria/
+
+RUN npm install --no-audit --no-fund
+
+COPY packages/shared packages/shared
+COPY services/${SERVICE_NAME} services/${SERVICE_NAME}
+
+RUN npm run build --workspace=@neolend/shared && \
+    npm run build --workspace=@neolend/${SERVICE_NAME}
+
+FROM node:22-alpine AS runtime
+WORKDIR /app
+ARG SERVICE_NAME
+ENV NODE_ENV=production
+ENV SERVICE_DIR=services/${SERVICE_NAME}
+
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/packages/shared/package.json ./packages/shared/
+COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
+COPY --from=builder /app/services/${SERVICE_NAME}/package.json ./services/${SERVICE_NAME}/
+COPY --from=builder /app/services/${SERVICE_NAME}/dist ./services/${SERVICE_NAME}/dist
+
+CMD ["sh", "-c", "node ${SERVICE_DIR}/dist/index.js"]

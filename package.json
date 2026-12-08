@@ -1,0 +1,37 @@
+{
+  "name": "neolend-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NeoLend Financial Corp. - Microservices Backend Monorepo",
+  "workspaces": [
+    "packages/*",
+    "services/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build --workspace=@neolend/shared",
+    "build": "npm run build:shared && npm run build --workspaces --if-present",
+    "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
+    "dev:gateway": "npm run dev --workspace=@neolend/gateway",
+    "dev:simuladores": "npm run dev --workspace=@neolend/simuladores",
+    "dev:solicitudes": "npm run dev --workspace=@neolend/ms-solicitudes",
+    "dev:scoring": "npm run dev --workspace=@neolend/ms-scoring",
+    "dev:creditos": "npm run dev --workspace=@neolend/ms-creditos",
+    "dev:desembolsos": "npm run dev --workspace=@neolend/ms-desembolsos",
+    "dev:cobranza": "npm run dev --workspace=@neolend/ms-cobranza",
+    "dev:inversionistas": "npm run dev --workspace=@neolend/ms-inversionistas",
+    "dev:fraude": "npm run dev --workspace=@neolend/ms-fraude",
+    "dev:educacion": "npm run dev --workspace=@neolend/ms-educacion",
+    "dev:auditoria": "npm run dev --workspace=@neolend/ms-auditoria",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down -v",
+    "docker:logs": "docker compose logs -f"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

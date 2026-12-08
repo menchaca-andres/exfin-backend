@@ -1,0 +1,27 @@
+{
+  "name": "@neolend/ms-scoring",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/index.js",
+    "migration:run": "typeorm-ts-node-commonjs migration:run -d src/config/dataSource.ts"
+  },
+  "dependencies": {
+    "@neolend/shared": "*",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "reflect-metadata": "^0.2.2",
+    "typeorm": "^0.3.20",
+    "zod": "^3.24.1",
+    "ioredis": "^5.4.2",
+    "opossum": "^8.4.0",
+    "fast-xml-parser": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/opossum": "^8.1.9"
+  }
+}

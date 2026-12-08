@@ -1,0 +1,39 @@
+import 'reflect-metadata';
+import { AppDataSource } from './config/dataSource';
+import { createApp } from './app';
+import { startConsumers } from './events/consumers/event.consumer';
+import { eventBus } from './events/producers/event.producer';
+
+const PORT = Number(process.env.PORT || 3001);
+
+async function bootstrap() {
+  try {
+    await AppDataSource.initialize();
+    await AppDataSource.runMigrations();
+    console.log('[ms-solicitudes] Connected to database "solicitudes"');
+  } catch (err) {
+    console.error('[ms-solicitudes] Database initialization warning:', err);
+  }
+
+  try {
+    await startConsumers();
+  } catch (err) {
+    console.warn('[ms-solicitudes] Kafka consumer startup skipped (broker unavailable?):', err);
+  }
+
+  const app = createApp();
+  const server = app.listen(PORT, () => {
+    console.log('[ms-solicitudes] listening on port ' + PORT);
+  });
+
+  const shutdown = async () => {
+    server.close();
+    await eventBus.disconnect().catch(() => undefined);
+    if (AppDataSource.isInitialized) await AppDataSource.destroy();
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+bootstrap();
