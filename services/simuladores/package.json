@@ -12,6 +12,10 @@
     "@neolend/shared": "*",
     "cors": "^2.8.5",
     "express": "^4.21.2",
+    "multer": "^2.5.0",
     "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/multer": "^2.3.0"
   }
 }

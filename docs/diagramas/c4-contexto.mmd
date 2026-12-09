@@ -1,0 +1,37 @@
+%% C4 nivel 1 · Contexto del sistema NeoLend
+flowchart TB
+  classDef persona fill:#08427b,stroke:#052e56,color:#fff
+  classDef sistema fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef externo fill:#8a8a8a,stroke:#6b6b6b,color:#fff
+
+  sol["Solicitante<br/><i>[Persona]</i><br/>Pide crédito desde el celular<br/>subiendo solo su documento"]:::persona
+  ana["Analista de riesgo<br/><i>[Persona]</i><br/>Revisa créditos > 500 USD<br/>con SHAP y alertas de fraude"]:::persona
+  ges["Gestor de cobranza<br/><i>[Persona]</i><br/>Acuerdos, reestructuraciones<br/>y reporte de mora"]:::persona
+  inv["Inversionista institucional<br/><i>[Persona]</i><br/>Ve TIR, morosidad, flujo<br/>y exposición de su fondo"]:::persona
+  reg["Superintendencia de Bancos<br/><i>[Persona]</i><br/>Audita cada decisión<br/>firmada, mes a mes"]:::persona
+  com["Comercio afiliado<br/><i>[Persona]</i><br/>Ofrece crédito NeoLend<br/>en el punto de venta"]:::persona
+
+  neo["<b>Plataforma NeoLend</b><br/><i>[Sistema de software]</i><br/>Scoring con fuentes alternativas, aprobación<br/>automática, desembolso, cobranza, portal de<br/>inversionistas, fraude, educación y auditoría"]:::sistema
+
+  buro["Buró de crédito<br/><i>[Mainframe IBM Z · SOAP]</i><br/>10 consultas/s, latencias de 8 a 15 s"]:::externo
+  spub["Servicios públicos<br/><i>[Luz, agua, telefonía]</i>"]:::externo
+  bill["Billeteras digitales<br/><i>[Movimientos y recargas]</i>"]:::externo
+  ecom["E-commerce<br/><i>[Compras y devoluciones]</i>"]:::externo
+  corr["Redes de corresponsales<br/><i>[Retiro en efectivo]</i>"]:::externo
+  bancos["Bancos<br/><i>[Transferencias]</i>"]:::externo
+  msj["Mensajería<br/><i>[WhatsApp, SMS, correo]</i>"]:::externo
+
+  sol -- "Solicita crédito, paga cuotas,<br/>hace cursos [HTTPS]" --> neo
+  com -- "Inicia solicitudes en el<br/>punto de venta [HTTPS]" --> neo
+  ana -- "Aprueba o rechaza,<br/>confirma alertas [HTTPS]" --> neo
+  ges -- "Gestiona la cartera<br/>en mora [HTTPS]" --> neo
+  inv -- "Consulta métricas<br/>en vivo [HTTPS/SSE]" --> neo
+  reg -- "Verifica firmas y exporta<br/>el reporte mensual [HTTPS]" --> neo
+
+  neo -- "Consulta historial y<br/>reporta mora [SOAP/XML]" --> buro
+  neo -- "Historial de pagos [REST]" --> spub
+  neo -- "Transacciones y desembolsos [REST]" --> bill
+  neo -- "Historial de compras [REST]" --> ecom
+  neo -- "Códigos de retiro [REST]" --> corr
+  neo -- "Transferencias [REST]" --> bancos
+  neo -- "Recordatorios y avisos [REST]" --> msj

@@ -19,9 +19,18 @@ export interface UserContext {
   fondoId?: string;
 }
 
-export interface AuthenticatedRequest extends Request {
-  user?: UserContext;
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      /** Contexto del usuario que reenvía el gateway (X-User-Id, X-User-Rol, ...). */
+      user?: UserContext;
+    }
+  }
 }
+
+/** Alias: todo Request de Express ya trae `user?`. */
+export type AuthenticatedRequest = Request;
 
 export const AUTH_HEADERS = {
   USER_ID: 'x-user-id',

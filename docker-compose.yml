@@ -1,8 +1,10 @@
 x-common-env: &common-env
   NODE_ENV: production
   KAFKA_BROKERS: redpanda:9092
-  AES_ENCRYPTION_KEY: ${AES_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
-  BLIND_INDEX_SECRET: ${BLIND_INDEX_SECRET:-neolend-blind-index-dev-secret-change-in-prod}
+  # HMAC de búsqueda: COMPARTIDA por todos, para que el mismo documento dé el mismo documentoHash
+  CIFRADO_CLAVE_HMAC: ${CIFRADO_CLAVE_HMAC:-TIRS/JC7oNk00E4lYxKbgTLJ8bHhHa6X1VtdpIgw+zc=}
+  # Clave de las llamadas /internal/* entre servicios (cabecera X-Internal-Key)
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:-neolend-internal-dev-key}
   JWT_SECRET: ${JWT_SECRET:-neolend-jwt-super-secret-dev-key-2026}
 
 services:
@@ -163,6 +165,8 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: solicitudes
+      # AES-256-GCM propia de ms-solicitudes (32 bytes en base64)
+      CIFRADO_CLAVE: ${CIFRADO_CLAVE_SOLICITUDES:-I1m1eLBrr7b4tFP7lAsfziqLog/wS477jEoetpe9hSI=}
       DB_USER: svc_solicitudes
       DB_PASS: solicitudes_pass
       SIMULADORES_URL: http://simuladores:3010
@@ -192,6 +196,8 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: scoring
+      # AES-256-GCM propia de ms-scoring (32 bytes en base64)
+      CIFRADO_CLAVE: ${CIFRADO_CLAVE_SCORING:-tPEXafWl1fTqi7/aMYDYa9t/+IYDJnJYKc+WUREtQjU=}
       DB_USER: svc_scoring
       DB_PASS: scoring_pass
       REDIS_URL: redis://redis:6379
@@ -221,6 +227,8 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: creditos
+      # AES-256-GCM propia de ms-creditos (32 bytes en base64)
+      CIFRADO_CLAVE: ${CIFRADO_CLAVE_CREDITOS:-h/V7zD7ZJO+UI1xe0gZ2kXV6PGu3yD6P5saJYnZnV9c=}
       DB_USER: svc_creditos
       DB_PASS: creditos_pass
     ports:
@@ -246,6 +254,8 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: desembolsos
+      # AES-256-GCM propia de ms-desembolsos (32 bytes en base64)
+      CIFRADO_CLAVE: ${CIFRADO_CLAVE_DESEMBOLSOS:-cvLGRnacutriLqJNkgRqzJ6CMjVYum5H9EF5GMfPeSQ=}
       DB_USER: svc_desembolsos
       DB_PASS: desembolsos_pass
       SIMULADORES_URL: http://simuladores:3010
@@ -272,6 +282,8 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: cobranza
+      # AES-256-GCM propia de ms-cobranza (32 bytes en base64)
+      CIFRADO_CLAVE: ${CIFRADO_CLAVE_COBRANZA:-9+/wjFEIm1P6+8cfXWwXZRUBpaWd/Zmdv5YI99HJXmQ=}
       DB_USER: svc_cobranza
       DB_PASS: cobranza_pass
       SIMULADORES_URL: http://simuladores:3010
@@ -298,6 +310,8 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: inversionistas
+      # AES-256-GCM propia de ms-inversionistas (32 bytes en base64)
+      CIFRADO_CLAVE: ${CIFRADO_CLAVE_INVERSIONISTAS:-s01e0981mhFWHSB1RhwPlyOyA5GAfnEdl1CSeTc3Jqs=}
       DB_USER: svc_inversionistas
       DB_PASS: inversionistas_pass
     ports:
@@ -323,6 +337,8 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: fraude
+      # AES-256-GCM propia de ms-fraude (32 bytes en base64)
+      CIFRADO_CLAVE: ${CIFRADO_CLAVE_FRAUDE:-Sq7wICIt5vO/7a0LBTvMLpmJNQ/66WqVtJXhDCAJmSs=}
       DB_USER: svc_fraude
       DB_PASS: fraude_pass
     ports:
@@ -348,6 +364,8 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: educacion
+      # AES-256-GCM propia de ms-educacion (32 bytes en base64)
+      CIFRADO_CLAVE: ${CIFRADO_CLAVE_EDUCACION:-M12soApvcevdZMnyaWQbMg5rTd18enR/JhKrAMSWxW4=}
       DB_USER: svc_educacion
       DB_PASS: educacion_pass
     ports:
@@ -373,6 +391,8 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: auditoria
+      # AES-256-GCM propia de ms-auditoria (32 bytes en base64)
+      CIFRADO_CLAVE: ${CIFRADO_CLAVE_AUDITORIA:-O4nYi9Lc3HIf1h63ojw1XOnlALh8kQr5CQ0shNk1EiQ=}
       DB_USER: svc_auditoria
       DB_PASS: auditoria_pass
       DB_MIGRATOR_USER: auditoria_migrator

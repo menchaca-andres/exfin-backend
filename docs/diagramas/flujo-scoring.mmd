@@ -1,0 +1,48 @@
+%% Pipeline de scoring: del documento a la auditoría firmada
+flowchart TD
+  classDef paso fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef decision fill:#f59e0b,stroke:#b45309,color:#111
+  classDef proteccion fill:#b35c00,stroke:#7a3f00,color:#fff
+  classDef fin fill:#2f6f4f,stroke:#1f4a35,color:#fff
+  classDef malo fill:#b91c1c,stroke:#7f1d1d,color:#fff
+  classDef sla fill:#fff7d6,stroke:#b45309,color:#111
+
+  sla1["Objetivo: el 95 % en menos de 60 s de punta a punta"]:::sla
+  sla2["Objetivo: aprobación automática ≤ 500 USD en menos de 90 s"]:::sla
+
+  A["Solicitante sube la foto del documento,<br/>monto y plazo"]:::paso --> B["OCR local<br/>documento, nombres, vector biométrico 128-d"]:::paso
+  B --> C["ms-fraude<br/>biometría vs. identidades robadas<br/>+ reglas de velocidad · menos de 2 s"]:::paso
+  C --> D{"¿Riesgo ALTO?"}:::decision
+  D -- "sí" --> X["Solicitud bloqueada<br/>para un analista"]:::malo
+  D -- "no" --> E["ms-scoring: recolección en paralelo"]:::paso
+
+  E --> F1["Servicios públicos"]:::paso
+  E --> F2["Billeteras"]:::paso
+  E --> F3["E-commerce"]:::paso
+  E --> L
+
+  subgraph BURO["Buró protegido"]
+    L["Limitador<br/>10 consultas/s"]:::proteccion --> K{"¿Caché Redis<br/>vigente (24 h)?"}:::decision
+    K -- "sí" --> KOK["Usa la caché<br/>buro = CACHE_FRESH"]:::proteccion
+    K -- "no" --> CB{"Circuit breaker"}:::decision
+    CB -- "cerrado / semiabierto" --> SOAP["Consulta SOAP<br/>timeout 20 s"]:::proteccion
+    SOAP -- "ok" --> GUARDA["Guarda en caché<br/>buro = OK"]:::proteccion
+    SOAP -- "falla / timeout" --> CB
+    CB -- "abierto" --> VIEJA{"¿Caché vencida?"}:::decision
+    VIEJA -- "sí" --> KV["Usa caché vieja<br/>buro = CACHE_STALE"]:::proteccion
+    VIEJA -- "no" --> FB["Sin buró: peso de respaldo<br/>buro = FALLBACK_SIN_BURO<br/>→ revisión manual"]:::malo
+  end
+
+  F1 & F2 & F3 & KOK & GUARDA & KV & FB --> V["Arma las 10 variables del modelo<br/>+ nivelEducacion de ms-educacion"]:::paso
+  V --> M{"Modelo activo<br/>BLUE o GREEN"}:::decision
+  M --> R["Regresión logística<br/>puntaje 300-850 y probabilidad de incumplimiento"]:::paso
+  R --> S["SHAP exacto: peso × (valor − promedio)"]:::paso
+  S --> DEC{"Decisión"}:::decision
+  DEC --> EV["Publica scoring.decision"]:::paso
+  EV --> AUD["ms-auditoria: guarda, encadena el hash<br/>y firma con Ed25519"]:::fin
+  DEC -- "APROBADO y ≤ 500 USD" --> AUTO["ms-creditos: aprobación automática"]:::fin
+  DEC -- "> 500 USD, sin buró o fraude MEDIO" --> MAN["Bandeja del analista<br/>con SHAP, fuentes y alertas"]:::decision
+  DEC -- "RECHAZADO" --> REJ["Crédito rechazado"]:::malo
+
+  sla1 -.- E
+  sla2 -.- AUTO

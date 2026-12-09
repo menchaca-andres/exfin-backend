@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { validarClavesCifrado } from '@neolend/shared';
 import { AppDataSource } from './config/dataSource';
 import { createApp } from './app';
 import { startConsumers } from './events/consumers/event.consumer';
@@ -7,6 +8,13 @@ import { eventBus } from './events/producers/event.producer';
 const PORT = Number(process.env.PORT || 3002);
 
 async function bootstrap() {
+  try {
+    validarClavesCifrado();
+  } catch (err) {
+    console.error(`[ms-scoring] No arranca: ${(err as Error).message}`);
+    process.exit(1);
+  }
+
   try {
     await AppDataSource.initialize();
     await AppDataSource.runMigrations();

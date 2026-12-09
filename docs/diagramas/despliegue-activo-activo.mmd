@@ -1,0 +1,49 @@
+%% Despliegue activo-activo con residencia de datos biométricos
+flowchart TB
+  classDef lb fill:#6d28d9,stroke:#4c1d95,color:#fff
+  classDef k8s fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef db fill:#2f6f4f,stroke:#1f4a35,color:#fff
+  classDef bus fill:#b35c00,stroke:#7a3f00,color:#fff
+  classDef local fill:#7f1d1d,stroke:#450a0a,color:#fff
+
+  U["App del solicitante"] --> GLB["Balanceador global<br/>DNS con health checks + anycast<br/>reparte entre las dos regiones"]:::lb
+  U -- "1. foto del documento<br/>directo al endpoint local" --> F1 & F2
+
+  subgraph RA["Región de nube A · activa"]
+    GA["Gateway"]:::k8s
+    SA["Clúster Kubernetes<br/>solicitudes · scoring · créditos · desembolsos<br/>cobranza · inversionistas · educación · auditoría"]:::k8s
+    KA[["Kafka A"]]:::bus
+    PA[("Postgres A<br/>una base por servicio")]:::db
+    RA_R[("Redis A")]:::db
+  end
+
+  subgraph RB["Región de nube B · activa"]
+    GB["Gateway"]:::k8s
+    SB["Clúster Kubernetes<br/>mismos servicios"]:::k8s
+    KB[["Kafka B"]]:::bus
+    PB[("Postgres B")]:::db
+    RB_R[("Redis B")]:::db
+  end
+
+  subgraph PAIS["Dentro del país · nunca se replica fuera"]
+    subgraph DC1["Centro de datos local 1 · activo"]
+      F1["OCR biométrico + ms-fraude"]:::local
+      FD1[("fraude: vectores biométricos")]:::local
+    end
+    subgraph DC2["Centro de datos local 2 · activo"]
+      F2["OCR biométrico + ms-fraude"]:::local
+      FD2[("fraude: vectores biométricos")]:::local
+    end
+  end
+
+  GLB --> GA & GB
+  GA --> SA
+  GB --> SB
+  SA --- KA & PA & RA_R
+  SB --- KB & PB & RB_R
+  KA <-.->|"MirrorMaker 2<br/>replicación de tópicos"| KB
+  PA <-.->|"replicación lógica bidireccional<br/>ids uuid, sin conflictos de claves"| PB
+  SA & SB -- "2. verificacionId por enlace privado<br/>recibe datos del documento + riesgo<br/>nunca la foto ni el vector" --> F1 & F2
+  F1 --- FD1
+  F2 --- FD2
+  FD1 <-.->|"replicación síncrona<br/>solo entre los DC locales"| FD2
