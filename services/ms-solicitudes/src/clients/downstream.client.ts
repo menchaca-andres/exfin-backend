@@ -235,24 +235,30 @@ export class DownstreamClient {
     iniciadoEnMs: number;
     user?: UserContext;
   }): Promise<CreditoCommandResponse> {
-    const endpoint = process.env.CREDITOS_COMMAND_PATH || '/comandos/evaluar';
-    return postJson<CreditoCommandResponse>(
+    const endpoint = process.env.CREDITOS_COMMAND_PATH || '/evaluar';
+    if (!params.scoring.resultado) throw new Error('Scoring no devolvió un resultado de evaluación');
+    const response = await postJson<CreditoCommandResponse & { credito?: CreditoCommandResponse }>(
       `${this.creditosUrl}${endpoint}`,
       {
         solicitudId: params.solicitudId,
         solicitanteId: params.solicitanteId,
-        ci: params.ci,
+        documentoSolicitante: params.ci,
         montoUsd: params.montoUsd,
         plazoMeses: params.plazoMeses,
         canalDesembolso: params.canalDesembolso,
         cuentaDestino: params.cuentaDestino,
-        fraudeRiesgo: params.fraudeRiesgo,
-        fraudeAlertaId: params.fraudeAlertaId,
-        scoring: params.scoring,
-        iniciadoEnMs: params.iniciadoEnMs,
+        alertaFraude: { riesgo: params.fraudeRiesgo, alertaId: params.fraudeAlertaId ?? undefined },
+        puntajeScore: params.scoring.puntaje,
+        resultadoScoring: params.scoring.resultado,
+        probabilidadIncumplimiento: params.scoring.probabilidadIncumplimiento,
+        buroEstado: params.scoring.buroEstado,
+        modeloVersion: params.scoring.modeloVersion,
+        shapValues: params.scoring.shapValues,
+        solicitudIniciadaEn: new Date(params.iniciadoEnMs).toISOString(),
       },
       params.user,
       15000,
     );
+    return response.credito ?? response;
   }
 }
