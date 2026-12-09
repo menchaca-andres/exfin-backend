@@ -7,6 +7,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "start": "node dist/index.js",
+    "test": "tsx --test tests/credito.aggregate.test.ts",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/config/dataSource.ts"
   },
   "dependencies": {
