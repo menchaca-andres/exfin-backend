@@ -1,0 +1,30 @@
+@startuml C4_Context_NeoLend
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Nivel 1 - Diagrama de Contexto del Sistema (NeoLend Financial Corp.)
+
+Person(solicitante, "Solicitante de Crédito", "Usuario móvil (>2M año 1). Solicita crédito con su CI, consulta cuotas y completa cursos gamificados.")
+Person(analista, "Analista de Riesgo", "Revisa solicitudes >500 USD o con alertas, evalúa SHAP y confirma/descarta fraude.")
+Person(gestor, "Gestor de Cobranza", "Administra cuotas, recordatorios omnicanal, acuerdos de pago, reestructuraciones y mora.")
+Person(inversionista, "Inversionista Institucional", "Monitorea TIR, morosidad por segmento, flujo proyectado 12m y exposición de su fondo (~50 fondos).")
+Person(regulador, "Superintendencia de Bancos", "Audita mensualmente variables, pesos y firmas digitales Ed25519 de las decisiones de scoring.")
+
+System(neolend, "Plataforma FinTech NEOLEND", "Ecosistema distribuido de microservicios para originación con fuentes alternativas, scoring SHAP blue/green, CQRS/ES, desembolso, cobranza, portal de inversionistas y auditoría firmada.")
+
+System_Ext(buro_soap, "Buró de Crédito Nacional (IBM Z)", "API SOAP XML heredada (límite 10 req/s, HTTP 429, latencias 8-15 s).")
+System_Ext(fuentes_alt, "Fuentes Alternativas de Datos", "APIs de servicios públicos (luz, agua, telefonía), billeteras digitales y e-commerce.")
+System_Ext(canales_pago, "Canales de Desembolso y Mensajería", "Billeteras móviles, transferencias bancarias, corresponsales en efectivo y WhatsApp/SMS/Email.")
+
+Rel(solicitante, neolend, "Sube CI, consulta estado, paga cuotas y cursa educación financiera", "HTTPS / PWA")
+Rel(analista, neolend, "Evalúa expedientes >500 USD, valores SHAP y alertas de fraude", "HTTPS")
+Rel(gestor, neolend, "Gestiona cobranza, acuerdos y reportes al buró", "HTTPS")
+Rel(inversionista, neolend, "Supervisa métricas de cartera y flujo 12m en vivo", "HTTPS / SSE")
+Rel(regulador, neolend, "Verifica cadena de hashes y firmas Ed25519", "HTTPS")
+
+Rel(neolend, buro_soap, "Consulta historial crediticio (Circuit Breaker + Redis)", "SOAP / XML")
+Rel(neolend, fuentes_alt, "Consulta pagos de servicios, billeteras y e-commerce", "REST / JSON")
+Rel(neolend, canales_pago, "Ejecuta desembolsos y envía recordatorios", "REST / Webhook")
+
+@enduml
