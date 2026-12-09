@@ -1,17 +1,51 @@
-import { TOPICS, type TopicName } from '@neolend/shared';
+import {
+  TOPICS,
+  type CobranzaCuotaVencidaPayload,
+  type CobranzaPagoRegistradoPayload,
+  type CreditoAprobadoPayload,
+  type CreditoDesembolsadoPayload,
+} from '@neolend/shared';
 import { eventBus } from '../producers/event.producer';
+import { InversionistasRepository } from '../../repositories/inversionistas.repository';
+import { InversionistasService } from '../../services/inversionistas.service';
 
-const SUBSCRIBED_TOPICS: TopicName[] = [TOPICS.CREDITO_APROBADO, TOPICS.CREDITO_DESEMBOLSADO, TOPICS.COBRANZA_PAGO_REGISTRADO, TOPICS.COBRANZA_CUOTA_VENCIDA];
+export const sharedInversionistasRepo = new InversionistasRepository();
+export const sharedInversionistasService = new InversionistasService(sharedInversionistasRepo);
 
 export async function startConsumers(): Promise<void> {
-  if (SUBSCRIBED_TOPICS.length === 0) return;
+  await sharedInversionistasRepo.ensureSeeded();
 
   await eventBus.subscribe(
     'ms-inversionistas-group',
-    SUBSCRIBED_TOPICS,
+    [
+      TOPICS.CREDITO_APROBADO,
+      TOPICS.CREDITO_DESEMBOLSADO,
+      TOPICS.COBRANZA_PAGO_REGISTRADO,
+      TOPICS.COBRANZA_CUOTA_VENCIDA,
+    ],
     async (envelope) => {
-      console.log(`[ms-inversionistas] received event ${envelope.eventType} (${envelope.eventId})`);
-      // TODO (HU-09 - I5): route incoming event to domain service
+      switch (envelope.eventType) {
+        case TOPICS.CREDITO_APROBADO:
+          await sharedInversionistasService.onCreditoAprobado(
+            envelope.payload as CreditoAprobadoPayload,
+          );
+          break;
+        case TOPICS.CREDITO_DESEMBOLSADO:
+          await sharedInversionistasService.onCreditoDesembolsado(
+            envelope.payload as CreditoDesembolsadoPayload,
+          );
+          break;
+        case TOPICS.COBRANZA_PAGO_REGISTRADO:
+          await sharedInversionistasService.onPagoRegistrado(
+            envelope.payload as CobranzaPagoRegistradoPayload,
+          );
+          break;
+        case TOPICS.COBRANZA_CUOTA_VENCIDA:
+          await sharedInversionistasService.onCuotaVencida(
+            envelope.payload as CobranzaCuotaVencidaPayload,
+          );
+          break;
+      }
     },
   );
 }
