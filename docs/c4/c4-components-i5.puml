@@ -1,0 +1,56 @@
+@startuml C4_Components_I5_NeoLend
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Nivel 3 - Diagrama de Componentes: Módulos del Integrante 5 (HU-08, HU-09, HU-11)
+
+Container(gateway, "API Gateway", "Express Proxy (:3000)", "Enruta peticiones autenticadas y streams SSE")
+ContainerQueue(redpanda, "Redpanda / Kafka", "Event Broker", "Tópicos: credito.desembolsado, credito.aprobado, cobranza.*, educacion.nivel")
+ContainerDb(pg_i5, "PostgreSQL 16", "Bases Aisladas", "Bases independientes: cobranza, inversionistas, educacion")
+
+Container_Boundary(ms_cob, "ms-cobranza (:3005 · HU-08)") {
+  Component(cob_route, "CobranzaRouter + Zod", "Express + Zod", "Valida /resumen, /reloj/adelantar, /cuotas/:id/pagar, /acuerdos")
+  Component(cob_ctrl, "CobranzaController", "TypeScript", "Gestiona peticiones HTTP del Gestor de Cobranza")
+  Component(cob_srv, "CobranzaService", "Domain Service", "Genera plan de cuotas, recordatorios (-3d/0d/mora), acuerdos y reporte buró >30d")
+  Component(cob_repo, "CobranzaRepository", "TypeORM + AES-256", "Persiste cuotas, recordatorios y acuerdos con respaldo resiliente")
+  Component(cob_ev, "CobranzaEventHandler", "@neolend/shared", "Consume credito.desembolsado y publica cuota_vencida, pago_registrado, acuerdo_creado")
+}
+
+Container_Boundary(ms_inv, "ms-inversionistas (:3006 · HU-09)") {
+  Component(inv_route, "InversionistasRouter", "Express", "Expone GET /portal y GET /stream (SSE)")
+  Component(inv_srv, "InversionistasService", "Domain Service", "Calcula TIR, morosidad por segmento, flujo 12m, VaR y emite eventos SSE")
+  Component(inv_repo, "InversionistasRepository", "TypeORM", "Mantiene proyección de cartera filtrada por fondoId")
+  Component(inv_ev, "InversionistasConsumer", "@neolend/shared", "Consume credito.aprobado, credito.desembolsado, pago_registrado y cuota_vencida")
+}
+
+Container_Boundary(ms_edu, "ms-educacion (:3008 · HU-11)") {
+  Component(edu_route, "EducacionRouter + Zod", "Express + Zod", "Expone GET /progreso y POST /cursos/:id/evaluar")
+  Component(edu_srv, "EducacionService", "Domain Service", "Evalúa cuestionarios, asigna puntos/insignias, niveles (1-4) y bonificación de tasa")
+  Component(edu_repo, "EducacionRepository", "TypeORM", "Persiste catálogo de cursos y progreso por solicitanteId")
+  Component(edu_pub, "EducacionProducer", "@neolend/shared", "Publica educacion.nivel hacia ms-scoring y ms-creditos")
+}
+
+Rel(gateway, cob_route, "HTTP / JSON")
+Rel(cob_route, cob_ctrl, "Delega")
+Rel(cob_ctrl, cob_srv, "Ejecuta lógica")
+Rel(cob_srv, cob_repo, "Lee/Escribe")
+Rel(cob_repo, pg_i5, "SQL (base cobranza)")
+Rel(cob_ev, cob_srv, "Dispara plan de cuotas")
+Rel(cob_ev, redpanda, "Pub / Sub")
+
+Rel(gateway, inv_route, "HTTP / SSE")
+Rel(inv_route, inv_srv, "Consulta / Suscribe")
+Rel(inv_srv, inv_repo, "Lee proyección")
+Rel(inv_repo, pg_i5, "SQL (base inversionistas)")
+Rel(inv_ev, inv_srv, "Actualiza métricas en vivo")
+Rel(inv_ev, redpanda, "Sub eventos cartera")
+
+Rel(gateway, edu_route, "HTTP / JSON")
+Rel(edu_route, edu_srv, "Evalúa quiz")
+Rel(edu_srv, edu_repo, "Actualiza nivel")
+Rel(edu_repo, pg_i5, "SQL (base educacion)")
+Rel(edu_srv, edu_pub, "Emite nivel alcanzado")
+Rel(edu_pub, redpanda, "Pub educacion.nivel")
+
+@enduml
