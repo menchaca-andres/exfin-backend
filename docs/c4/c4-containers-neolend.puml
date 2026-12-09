@@ -1,0 +1,66 @@
+@startuml C4_Containers_NeoLend
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Nivel 2 - Diagrama de Contenedores (NeoLend Financial Corp.)
+
+Person(usuarios, "Usuarios NeoLend", "Solicitante, Analista, Gestor Cobranza, Inversionista, Regulador, Admin")
+
+System_Boundary(neolend_sys, "Plataforma FinTech NEOLEND") {
+  Container(spa, "Frontend Web SPA", "React 18, TypeScript, Vite", "Interfaz unificada por rol con avance en vivo, gráficos SHAP, cobranza, portal inversionistas y gamificación.")
+  Container(gateway, "API Gateway", "Node.js 22, Express, JWT", "Punto único de entrada (:3000), validación JWT, RBAC y propagación X-User-Id / X-User-Rol.")
+
+  ContainerQueue(redpanda, "Event Streaming Bus", "Redpanda / Apache Kafka", "Bus asíncrono de eventos de dominio: scoring, créditos, desembolsos, cobranza, fraude y educación.")
+
+  Container(ms_solicitudes, "ms-solicitudes (HU-03)", "Node.js / TypeScript", "Recepción de CI cifrado AES-256, OCR y orquestación del flujo (<3 min).")
+  Container(ms_fraude, "ms-fraude (HU-10)", "Node.js / TypeScript", "Comparación biométrica local dentro del país (<2 s) y reglas de velocidad.")
+  Container(ms_scoring, "ms-scoring (HU-04, HU-05)", "Node.js / TypeScript + opossum", "Regresión logística 300-850, SHAP, blue/green sin caída, rate limiter y circuit breaker.")
+  Container(ms_creditos, "ms-creditos (HU-06)", "Node.js / TypeScript", "CQRS + Event Sourcing, aprobación automática <=500 USD (<90 s) y bandeja manual.")
+  Container(ms_desembolsos, "ms-desembolsos (HU-07)", "Node.js / TypeScript", "Dispersión idempotente por billetera, banco o corresponsal con reintentos.")
+  Container(ms_cobranza, "ms-cobranza (HU-08 · I5)", "Node.js / TypeScript (:3005)", "Plan de cuotas, recordatorios omnicanal, acuerdos, reestructuración y reporte buró >30d.")
+  Container(ms_inversionistas, "ms-inversionistas (HU-09 · I5)", "Node.js / TypeScript (:3006)", "Portal en tiempo real (SSE): TIR, morosidad por segmento, flujo 12m y exposición por fondo.")
+  Container(ms_educacion, "ms-educacion (HU-11 · I5)", "Node.js / TypeScript (:3008)", "Cursos gamificados, cuestionarios, puntos, insignias y bonificación de tasa.")
+  Container(ms_auditoria, "ms-auditoria (HU-12)", "Node.js / TypeScript", "Registro append-only encadenado por SHA-256 y firmado con Ed25519.")
+  Container(simuladores, "Simuladores Externos (HU-02)", "Node.js / TypeScript", "Emulador Buró SOAP IBM Z, OCR biométrico, fuentes alternativas y canales de pago.")
+
+  ContainerDb(redis, "Caché Inteligente", "Redis", "Caché de respuestas del buró SOAP (TTL 24h) y fallback ante apertura de circuito.")
+  ContainerDb(pg_dbs, "Bases Relacionales Aisladas", "PostgreSQL 16 (9 Bases)", "Bases independientes por servicio con cifrado AES-256-GCM y Event Store en creditos.")
+}
+
+Rel(usuarios, spa, "Usa", "HTTPS")
+Rel(spa, gateway, "Consume REST y SSE", "JSON / HTTPS")
+
+Rel(gateway, ms_solicitudes, "Enruta /api/solicitudes", "HTTP")
+Rel(gateway, ms_scoring, "Enruta /api/scoring", "HTTP")
+Rel(gateway, ms_creditos, "Enruta /api/creditos", "HTTP")
+Rel(gateway, ms_desembolsos, "Enruta /api/desembolsos", "HTTP")
+Rel(gateway, ms_cobranza, "Enruta /api/cobranza", "HTTP")
+Rel(gateway, ms_inversionistas, "Enruta /api/inversionistas", "HTTP / SSE")
+Rel(gateway, ms_fraude, "Enruta /api/fraude", "HTTP")
+Rel(gateway, ms_educacion, "Enruta /api/educacion", "HTTP")
+Rel(gateway, ms_auditoria, "Enruta /api/auditoria", "HTTP")
+
+Rel(ms_scoring, redis, "Consulta y almacena caché buró", "TCP")
+Rel(ms_scoring, simuladores, "Consulta Buró SOAP y fuentes alternativas", "SOAP / REST")
+Rel(ms_solicitudes, simuladores, "Extrae datos de CI vía OCR", "REST")
+
+Rel(ms_solicitudes, pg_dbs, "Persiste (solicitudes)", "TypeORM")
+Rel(ms_fraude, pg_dbs, "Persiste biometría local (fraude)", "TypeORM")
+Rel(ms_scoring, pg_dbs, "Persiste modelos Blue/Green (scoring)", "TypeORM")
+Rel(ms_creditos, pg_dbs, "Persiste Event Store y proyecciones (creditos)", "TypeORM")
+Rel(ms_desembolsos, pg_dbs, "Persiste (desembolsos)", "TypeORM")
+Rel(ms_cobranza, pg_dbs, "Persiste cuotas, recordatorios y acuerdos (cobranza)", "TypeORM")
+Rel(ms_inversionistas, pg_dbs, "Persiste cartera por fondo (inversionistas)", "TypeORM")
+Rel(ms_educacion, pg_dbs, "Persiste cursos y progreso (educacion)", "TypeORM")
+Rel(ms_auditoria, pg_dbs, "Persiste logs firmados Ed25519 (auditoria)", "TypeORM")
+
+Rel(ms_scoring, redpanda, "Publica scoring.decision", "Kafka")
+Rel(ms_auditoria, redpanda, "Consume scoring.decision", "Kafka")
+Rel(ms_creditos, redpanda, "Publica credito.aprobado / rechazado", "Kafka")
+Rel(ms_desembolsos, redpanda, "Consume aprobado / Publica credito.desembolsado", "Kafka")
+Rel(ms_cobranza, redpanda, "Consume desembolsado / Publica pagos, mora y acuerdos", "Kafka")
+Rel(ms_inversionistas, redpanda, "Consume créditos, desembolsos y cobranza", "Kafka")
+Rel(ms_educacion, redpanda, "Publica educacion.nivel", "Kafka")
+
+@enduml
