@@ -29,6 +29,43 @@ export function createKafkaClient(clientId: string, brokers?: string[]): Kafka {
   });
 }
 
+/**
+ * Clave de partición: el primer campo de `payload` cuyo nombre termina en "Id" (por ejemplo creditoId).
+ * Así todos los eventos de un mismo agregado caen en la misma partición y llegan en orden.
+ */
+export function clavePorDefecto(payload: unknown): string | undefined {
+  if (!payload || typeof payload !== 'object') return undefined;
+  for (const [campo, valor] of Object.entries(payload as Record<string, unknown>)) {
+    if (campo.endsWith('Id') && typeof valor === 'string' && valor) return valor;
+  }
+  return undefined;
+}
+
+/**
+ * Registro de eventos ya procesados, para descartar duplicados.
+ * Por defecto se usa uno en memoria; un servicio puede pasar uno respaldado por su base
+ * (tabla evento_procesado con eventId como PK) para que sobreviva a reinicios.
+ */
+export interface RegistroProcesados {
+  yaProcesado(eventId: string): Promise<boolean>;
+  marcarProcesado(eventId: string): Promise<void>;
+}
+
+export class RegistroProcesadosMemoria implements RegistroProcesados {
+  private readonly ids = new Set<string>();
+  constructor(private readonly maximo = 10_000) {}
+  async yaProcesado(eventId: string): Promise<boolean> {
+    return this.ids.has(eventId);
+  }
+  async marcarProcesado(eventId: string): Promise<void> {
+    this.ids.add(eventId);
+    if (this.ids.size > this.maximo) {
+      const primero = this.ids.values().next().value;
+      if (primero !== undefined) this.ids.delete(primero);
+    }
+  }
+}
+
 export class EventBus {
   private readonly kafka: Kafka;
   private readonly serviceName: string;
@@ -57,6 +94,7 @@ export class EventBus {
     const envelope: EventEnvelope<T> = {
       eventId: options?.eventId ?? crypto.randomUUID(),
       eventType: topic,
+      version: 1,
       occurredAt: new Date().toISOString(),
       correlationId: options?.correlationId ?? crypto.randomUUID(),
       producer: this.serviceName,
@@ -67,7 +105,7 @@ export class EventBus {
       topic,
       messages: [
         {
-          key: options?.key ?? envelope.correlationId,
+          key: options?.key ?? clavePorDefecto(payload) ?? envelope.correlationId,
           value: JSON.stringify(envelope),
           headers: {
             'x-event-id': envelope.eventId,
@@ -88,8 +126,9 @@ export class EventBus {
       envelope: EventEnvelope<T>,
       raw: EachMessagePayload,
     ) => Promise<void>,
-    options?: { fromBeginning?: boolean },
+    options?: { fromBeginning?: boolean; registro?: RegistroProcesados },
   ): Promise<Consumer> {
+    const registro = options?.registro ?? new RegistroProcesadosMemoria();
     const consumer = this.kafka.consumer({ groupId });
     await consumer.connect();
 
@@ -106,7 +145,12 @@ export class EventBus {
         if (!valueStr) return;
         try {
           const envelope = JSON.parse(valueStr) as EventEnvelope<T>;
+          if (envelope.eventId && (await registro.yaProcesado(envelope.eventId))) {
+            console.log(`[${this.serviceName}] Evento duplicado descartado ${envelope.eventId}`);
+            return;
+          }
           await handler(envelope, raw);
+          if (envelope.eventId) await registro.marcarProcesado(envelope.eventId);
         } catch (err) {
           console.error(
             `[${this.serviceName}] Failed processing event on ${raw.topic}:`,

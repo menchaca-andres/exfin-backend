@@ -28,6 +28,7 @@ authRouter.post('/login', validateBody(loginSchema), (req, res, next) => {
     nombre: user.nombre,
     rol: user.rol,
     fondoId: user.fondoId,
+    perfilDemo: user.perfilDemo,
   });
 
   res.json({
@@ -38,6 +39,7 @@ authRouter.post('/login', validateBody(loginSchema), (req, res, next) => {
       email: user.email,
       rol: user.rol,
       fondoId: user.fondoId,
+      perfilDemo: user.perfilDemo,
     },
   });
 });
@@ -57,6 +59,7 @@ authRouter.get('/me', (req, res, next) => {
         email: decoded.email,
         rol: decoded.rol,
         fondoId: decoded.fondoId,
+        perfilDemo: decoded.perfilDemo,
       },
     });
   } catch (err) {
@@ -66,12 +69,13 @@ authRouter.get('/me', (req, res, next) => {
 
 authRouter.get('/seed-users', (_req, res) => {
   res.json({
-    users: SEED_USERS.map(({ id, nombre, email, rol, fondoId }) => ({
+    users: SEED_USERS.map(({ id, nombre, email, rol, fondoId, perfilDemo }) => ({
       id,
       nombre,
       email,
       rol,
       fondoId,
+      perfilDemo,
     })),
   });
 });

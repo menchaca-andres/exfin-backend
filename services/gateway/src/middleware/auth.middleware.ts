@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { AUTH_HEADERS, AppError, type UserRole } from '@neolend/shared';
+import { AUTH_HEADERS, AppError, INTERNAL_KEY_HEADER, type UserRole } from '@neolend/shared';
 
 export interface JwtPayload {
   sub: string;
@@ -8,6 +8,7 @@ export interface JwtPayload {
   nombre: string;
   rol: UserRole;
   fondoId?: string;
+  perfilDemo?: string;
 }
 
 const JWT_SECRET = process.env.JWT_SECRET || 'neolend-jwt-super-secret-dev-key-2026';
@@ -37,6 +38,7 @@ export function authenticateGateway(
   delete req.headers[AUTH_HEADERS.USER_ROL];
   delete req.headers[AUTH_HEADERS.USER_EMAIL];
   delete req.headers[AUTH_HEADERS.FONDO_ID];
+  delete req.headers[INTERNAL_KEY_HEADER];
 
   const authHeader = req.headers.authorization;
   const queryToken = typeof req.query.token === 'string' ? req.query.token : undefined;

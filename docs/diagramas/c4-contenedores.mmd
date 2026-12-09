@@ -1,0 +1,74 @@
+%% C4 nivel 2 · Contenedores de la plataforma NeoLend
+flowchart LR
+  classDef persona fill:#08427b,stroke:#052e56,color:#fff
+  classDef app fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef ms fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef db fill:#2f6f4f,stroke:#1f4a35,color:#fff
+  classDef bus fill:#b35c00,stroke:#7a3f00,color:#fff
+  classDef externo fill:#8a8a8a,stroke:#6b6b6b,color:#fff
+
+  usuarios["Usuarios por rol<br/>solicitante · analista · gestor<br/>inversionista · regulador · admin"]:::persona
+
+  subgraph NEO["Plataforma NeoLend"]
+    direction LR
+    spa["Frontend<br/><i>[React + Vite]</i>"]:::app
+    gw["API Gateway :3000<br/><i>[Express]</i><br/>JWT · X-User-Id / X-User-Rol<br/>bloquea /internal/*"]:::app
+
+    subgraph SVC["Microservicios · Node 22 + TypeScript + TypeORM"]
+      direction TB
+      sol["ms-solicitudes :3001<br/>orquesta OCR, fraude,<br/>score y crédito"]:::ms
+      sco["ms-scoring :3002<br/>regresión logística + SHAP<br/>blue/green · circuit breaker"]:::ms
+      cre["ms-creditos :3003<br/>CQRS + Event Sourcing<br/>aprobación y revisión"]:::ms
+      des["ms-desembolsos :3004<br/>multicanal, idempotente"]:::ms
+      cob["ms-cobranza :3005<br/>cuotas, recordatorios, mora"]:::ms
+      inv["ms-inversionistas :3006<br/>TIR, morosidad, flujo"]:::ms
+      fra["ms-fraude :3007<br/>biometría + velocidad"]:::ms
+      edu["ms-educacion :3008<br/>cursos, puntos, niveles"]:::ms
+      aud["ms-auditoria :3009<br/>cadena de hashes + Ed25519"]:::ms
+    end
+
+    kafka[["Redpanda / Kafka<br/>11 tópicos"]]:::bus
+    redis[("Redis<br/>caché del buró 24 h")]:::db
+
+    subgraph PG["PostgreSQL · una base y un rol por servicio"]
+      direction TB
+      dsol[("solicitudes")]:::db
+      dsco[("scoring")]:::db
+      dcre[("creditos<br/>event store")]:::db
+      ddes[("desembolsos")]:::db
+      dcob[("cobranza")]:::db
+      dinv[("inversionistas")]:::db
+      dfra[("fraude")]:::db
+      dedu[("educacion")]:::db
+      daud[("auditoria<br/>solo SELECT/INSERT")]:::db
+    end
+  end
+
+  sim["Simuladores :3010<br/><i>[Express, en memoria]</i><br/>buró SOAP · fuentes · OCR<br/>mensajería · desembolsos"]:::externo
+
+  usuarios --> spa --> gw
+  gw --> sol & sco & cre & des & cob & inv & fra & edu & aud & sim
+
+  sol -- "/internal [HTTP]" --> fra
+  sol -- "/internal [HTTP]" --> sco
+  sol -- "/internal [HTTP]" --> cre
+  sco -- "/internal [HTTP]" --> edu
+  sol -- "OCR" --> sim
+  sco -- "SOAP + REST" --> sim
+  des -- "transferencias" --> sim
+  cob -- "mensajes, reporte de mora" --> sim
+  fra -- "semilla de identidades" --> sim
+
+  sco & cre & des & cob & fra & edu -- "publican" --> kafka
+  kafka -- "consumen" --> cre & des & cob & inv & aud & sco
+
+  sco --- redis
+  sol --- dsol
+  sco --- dsco
+  cre --- dcre
+  des --- ddes
+  cob --- dcob
+  inv --- dinv
+  fra --- dfra
+  edu --- dedu
+  aud --- daud

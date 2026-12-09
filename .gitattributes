@@ -1,0 +1,2 @@
+# Los scripts se montan en contenedores Linux: siempre LF, aunque se clone en Windows.
+*.sh text eol=lf

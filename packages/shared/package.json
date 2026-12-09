@@ -5,7 +5,8 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/cifrado.test.ts"
   },
   "dependencies": {
     "kafkajs": "^2.2.4",
@@ -16,7 +17,11 @@
     "typeorm": "^0.3.20"
   },
   "peerDependenciesMeta": {
-    "express": { "optional": true },
-    "typeorm": { "optional": true }
+    "express": {
+      "optional": true
+    },
+    "typeorm": {
+      "optional": true
+    }
   }
 }

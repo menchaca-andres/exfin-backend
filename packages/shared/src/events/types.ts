@@ -1,12 +1,17 @@
 import type { TopicName } from './topics';
+import type { Segmento } from '../catalogo-demo';
+import type { VariableModelo } from '../variables-modelo';
 
 export type CanalDesembolso = 'BILLETERA' | 'BANCO' | 'CORRESPONSAL';
 export type NivelRiesgoFraude = 'BAJO' | 'MEDIO' | 'ALTO';
 export type ResultadoScoring = 'APROBADO' | 'REVISION_MANUAL' | 'RECHAZADO';
+export type EstadoBuro = 'OK' | 'CACHE_FRESH' | 'CACHE_STALE' | 'FALLBACK_SIN_BURO';
 
 export interface EventEnvelope<T = unknown> {
   eventId: string;
   eventType: TopicName;
+  /** Versión del esquema del evento. Hoy siempre 1. */
+  version: 1;
   occurredAt: string;
   correlationId: string;
   producer: string;
@@ -28,18 +33,21 @@ export interface ShapContribution {
 }
 
 export interface ScoringDecisionPayload {
+  evaluacionId?: string;
   solicitudId: string;
   solicitanteId: string;
   documentoHash: string;
   modeloVersion: string;
   modeloSlot: 'BLUE' | 'GREEN';
+  /** Nombre de variable -> valor. ms-scoring define sus nombres; VariableModelo es la referencia de I1. */
   variablesEntrada: Record<string, number>;
   pesosModelo: Record<string, number>;
+  intercepto?: number;
   shapValues: ShapContribution[];
   puntaje: number;
   probabilidadIncumplimiento: number;
   resultado: ResultadoScoring;
-  buroEstado: 'OK' | 'CACHE_FRESH' | 'CACHE_STALE' | 'FALLBACK_SIN_BURO';
+  buroEstado: EstadoBuro;
   metadataDemografica?: MetadataDemografica;
   latenciaMs: number;
 }
@@ -56,6 +64,9 @@ export interface CreditoAprobadoPayload {
   tasaAnualFinal: number;
   puntajeScore: number;
   aprobacionAutomatica: boolean;
+  /** 'AUTOMATICO' o el id del analista que aprobó. */
+  aprobadoPor: 'AUTOMATICO' | string;
+  segmento: Segmento;
   canalDesembolso: CanalDesembolso;
   cuentaDestino: string;
   tiempoTotalMs: number;
@@ -127,6 +138,7 @@ export interface CobranzaPagoRegistradoPayload {
 export interface FraudeAlertaPayload {
   alertaId: string;
   solicitudId: string;
+  solicitanteId?: string;
   documentoHash: string;
   riesgo: NivelRiesgoFraude;
   motivos: string[];

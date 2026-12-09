@@ -6,7 +6,8 @@ Microservices backend for the NeoLend Digital Credit FinTech platform (Node.js 2
 
 - **Database per Service**: 9 isolated PostgreSQL databases with dedicated roles (`svc_*`). `PUBLIC` connect is revoked on every database. `svc_auditoria` has strictly `SELECT` and `INSERT` privileges (append-only regulatory ledger).
 - **Event Bus**: Redpanda (Kafka-compatible) via `@neolend/shared` (`EventBus` + typed `TOPICS` & `EventEnvelope`). `scoring.decision` uses 1 partition to guarantee strict hash-chain ordering in `ms-auditoria`.
-- **Security**: AES-256-GCM (`EncryptedColumnTransformer`) + HMAC-SHA256 blind indexes (`blindIndex`), Ed25519 digital signatures (`signEd25519` / `verifyEd25519`), JWT auth at `gateway` forwarding `X-User-Id`, `X-User-Rol`, `X-User-Email`, `X-Fondo-Id`.
+- **Security**: AES-256-GCM en columnas (`cifradoTransformer`, `cifradoJsonTransformer`) + HMAC-SHA256 para buscar (`hashBusqueda`), claves `CIFRADO_CLAVE` / `CIFRADO_CLAVE_HMAC` (ver `.env.example`). JWT en el `gateway`, que reenvía `X-User-Id`, `X-User-Rol`, `X-User-Email`, `X-Fondo-Id`. Rutas `/internal/*` entre servicios con `X-Internal-Key`, nunca expuestas por el gateway.
+- **Documentación (HU-13)**: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) (índice, C4, flujo de scoring) · [`docs/CONTRATOS.md`](docs/CONTRATOS.md) · [`docs/SIMULADORES.md`](docs/SIMULADORES.md) · [`docs/CIRCUIT_BREAKER.md`](docs/CIRCUIT_BREAKER.md) · [`docs/EVENT_SOURCING.md`](docs/EVENT_SOURCING.md) · [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md) · [`docs/adr/`](docs/adr/README.md). PNG de los diagramas: `sh docs/diagramas/render.sh`.
 - **Service Layering**: `routes → controllers → services → repositories → entities`, plus `events/producers`, `events/consumers`, and `migrations`.
 
 ## Service Map
@@ -46,10 +47,14 @@ npm run dev:scoring   # replace with your service
 
 ## Seed Users (Password: `neolend123`)
 
-- `solicitante@neolend.io` (`SOLICITANTE`)
-- `analista@neolend.io` (`ANALISTA`)
-- `cobranza@neolend.io` (`GESTOR_COBRANZA`)
-- `inversionista@neolend.io` (`INVERSIONISTA`, `fondo-andino-01`)
-- `inversionista2@neolend.io` (`INVERSIONISTA`, `fondo-latam-02`)
-- `regulador@neolend.io` (`REGULADOR`)
-- `admin@neolend.io` (`ADMIN`)
+La lista completa, con ids fijos, perfiles, fondos y cursos, está en [`docs/CONTRATOS.md`](docs/CONTRATOS.md) y en `packages/shared/src/catalogo-demo.ts`.
+
+- Un usuario por rol: `solicitante@`, `analista@`, `cobranza@`, `inversionista@`, `regulador@`, `admin@` (todos `@neolend.io`)
+- Inversionistas de los otros fondos: `inversionista2@`, `inversionista3@`
+- Un solicitante por perfil de la demo: `buenpagador@`, `sinhistorial@`, `moroso@`, `identidadrobada@`, `montoalto@`
+
+## Tests
+
+```bash
+npm test --workspace=@neolend/shared   # pruebas del cifrado AES-256-GCM
+```

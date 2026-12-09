@@ -54,6 +54,22 @@ for (const svc of SERVICE_TARGETS) {
   app.use(
     svc.prefix,
     (req, res, next) => {
+      // Las rutas /internal/* son solo para llamadas entre servicios: nunca se exponen afuera.
+      let ruta = req.path;
+      try {
+        ruta = decodeURIComponent(ruta);
+      } catch {
+        // ruta mal codificada: se evalúa tal cual
+      }
+      ruta = ruta.toLowerCase().replace(/\/+/g, '/');
+      if (ruta === '/internal' || ruta.startsWith('/internal/')) {
+        res.status(404).json({
+          code: 'NOT_FOUND',
+          message: `Route ${req.method} ${req.originalUrl} not found`,
+          details: null,
+        });
+        return;
+      }
       if (req.path === '/health' || svc.publicPaths?.includes(req.path)) {
         next();
         return;

@@ -1,0 +1,35 @@
+%% Flujo principal de una solicitud
+sequenceDiagram
+  autonumber
+  actor S as Solicitante
+  participant GW as Gateway
+  participant SOL as ms-solicitudes
+  participant SIM as Simuladores
+  participant FRA as ms-fraude
+  participant SCO as ms-scoring
+  participant CRE as ms-creditos
+  participant K as Kafka
+  participant AUD as ms-auditoria
+  participant DES as ms-desembolsos
+  participant COB as ms-cobranza
+  participant INV as ms-inversionistas
+
+  S->>GW: POST /api/solicitudes (foto CI, monto, plazo)
+  GW->>SOL: X-User-Id, X-User-Rol
+  SOL->>SIM: POST /ocr/documento
+  SIM-->>SOL: datos + vector biométrico
+  SOL->>FRA: POST /internal/fraude/evaluar
+  FRA-->>SOL: riesgo BAJO / MEDIO / ALTO
+  SOL->>SCO: POST /internal/scoring/evaluar
+  SCO->>SIM: buró SOAP (con breaker) + 3 fuentes en paralelo
+  SCO-->>SOL: puntaje, SHAP, decisión
+  SCO-)K: scoring.decision
+  K-)AUD: guarda, encadena y firma
+  SOL->>CRE: POST /internal/creditos/comandos/solicitar
+  CRE-->>SOL: APROBADO / EN_REVISION / RECHAZADO
+  CRE-)K: credito.aprobado
+  K-)DES: desembolsa por el canal elegido
+  DES->>SIM: POST /desembolso/:canal/transferir
+  DES-)K: credito.desembolsado
+  K-)COB: arma el plan de cuotas y los recordatorios
+  K-)INV: actualiza la cartera del fondo

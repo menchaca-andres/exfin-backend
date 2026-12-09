@@ -1,0 +1,35 @@
+%% CQRS + Event Sourcing en ms-creditos
+flowchart LR
+  classDef cmd fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef ev fill:#b35c00,stroke:#7a3f00,color:#fff
+  classDef db fill:#2f6f4f,stroke:#1f4a35,color:#fff
+  classDef q fill:#438dd5,stroke:#2e6295,color:#fff
+
+  subgraph ESCRITURA["Lado de comandos"]
+    C1["Comando<br/>SolicitarCredito · AprobarManualmente<br/>Rechazar · RegistrarDesembolso ..."]:::cmd
+    H["Manejador del comando"]:::cmd
+    AG["Agregado Credito<br/>snapshot + eventos posteriores<br/>valida invariantes"]:::cmd
+  end
+
+  ES[("evento_credito<br/>solo inserción<br/>UNIQUE(streamId, version)")]:::db
+  SN[("credito_snapshot<br/>cada 50 eventos")]:::db
+  KF[["Kafka<br/>credito.aprobado, credito.rechazado"]]:::ev
+
+  subgraph LECTURA["Lado de consultas"]
+    PR["Proyector"]:::q
+    VI[("credito_vista<br/>estado actual por crédito")]:::db
+    QA["Consultas<br/>bandeja, detalle, historial"]:::q
+    RE["Reconstrucción a una fecha<br/>reproduce eventos ≤ fecha"]:::q
+  end
+
+  EXT[["Eventos de otros servicios<br/>credito.desembolsado, cobranza.*, fraude.alerta"]]:::ev
+
+  C1 --> H --> AG
+  AG -- "lee snapshot + eventos" --> ES
+  AG -- "lee" --> SN
+  AG -- "agrega evento con version = n + 1<br/>(si otro escribió n + 1, falla y reintenta)" --> ES
+  ES -- "cada 50 eventos" --> SN
+  ES --> PR --> VI --> QA
+  ES --> RE
+  ES -- "eventos de integración" --> KF
+  EXT -- "se traducen a comandos" --> H

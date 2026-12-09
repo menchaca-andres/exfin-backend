@@ -1,0 +1,9 @@
+%% Estados del circuit breaker del buró (opossum)
+stateDiagram-v2
+  [*] --> Cerrado
+  Cerrado --> Cerrado: éxito o fallo aislado
+  Cerrado --> Abierto: ≥ 50 % de fallos en las últimas 10 consultas<br/>(timeout de 20 s, 5xx o 429)
+  Abierto --> Abierto: no llama al buró<br/>caché vieja o respaldo sin buró
+  Abierto --> Semiabierto: pasan 30 s
+  Semiabierto --> Cerrado: la consulta de prueba responde bien
+  Semiabierto --> Abierto: la consulta de prueba falla
