@@ -2,10 +2,16 @@ import 'reflect-metadata';
 import path from 'node:path';
 import { DataSource } from 'typeorm';
 
+try {
+  process.loadEnvFile?.(path.resolve(__dirname, '../../../../.env'));
+} catch {
+  // .env is optional (Docker injects environment variables directly)
+}
+
 const baseConfig = {
   type: 'postgres' as const,
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT || 5432),
+  host: process.env.DB_HOST || process.env.POSTGRES_HOST || 'localhost',
+  port: Number(process.env.DB_PORT || process.env.POSTGRES_PORT || 5432),
   database: process.env.DB_NAME || 'auditoria',
   entities: [path.join(__dirname, '../entities/*.{ts,js}')],
   migrations: [path.join(__dirname, '../migrations/*.{ts,js}')],

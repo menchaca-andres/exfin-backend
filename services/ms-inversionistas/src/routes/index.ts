@@ -1,9 +1,12 @@
 import { Router } from 'express';
-import { asyncHandler } from '@neolend/shared';
 import { getHealth } from '../controllers/health.controller';
+import { InversionistasController } from '../controllers/inversionistas.controller';
+import { sharedInversionistasService } from '../events/consumers/event.consumer';
 
 export const router = Router();
 
-router.get('/health', asyncHandler(getHealth));
+const inversionistasController = new InversionistasController(sharedInversionistasService);
 
-// Mount your domain routes below for HU-09 (I5)
+router.get('/health', getHealth);
+router.get('/portal', inversionistasController.obtenerPortal);
+router.get('/stream', inversionistasController.stream);

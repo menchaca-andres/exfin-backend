@@ -1,9 +1,14 @@
 import { Router } from 'express';
-import { asyncHandler } from '@neolend/shared';
+import { validateBody } from '@neolend/shared';
+import { EducacionController } from '../controllers/educacion.controller';
 import { getHealth } from '../controllers/health.controller';
+import { sharedEducacionService } from '../events/consumers/event.consumer';
+import { evaluarQuizSchema } from '../schemas/educacion.schema';
 
 export const router = Router();
 
-router.get('/health', asyncHandler(getHealth));
+const educacionController = new EducacionController(sharedEducacionService);
 
-// Mount your domain routes below for HU-11 (I5)
+router.get('/health', getHealth);
+router.get('/progreso', educacionController.obtenerEstado);
+router.post('/cursos/:id/evaluar', validateBody(evaluarQuizSchema), educacionController.evaluarQuiz);

@@ -1,17 +1,22 @@
-import { TOPICS, type TopicName } from '@neolend/shared';
+import { TOPICS } from '@neolend/shared';
+import { z } from 'zod';
 import { eventBus } from '../producers/event.producer';
+import { scoringRepository } from '../../repositories/scoring.repository';
 
-const SUBSCRIBED_TOPICS: TopicName[] = [TOPICS.EDUCACION_NIVEL];
+const education = z.object({
+  solicitanteId: z.string().min(1), nivel: z.number().int().nonnegative(), puntos: z.number().nonnegative(),
+  bonificacionTasa: z.number(), cursosCompletados: z.number().int().nonnegative(),
+});
 
 export async function startConsumers(): Promise<void> {
-  if (SUBSCRIBED_TOPICS.length === 0) return;
-
   await eventBus.subscribe(
     'ms-scoring-group',
-    SUBSCRIBED_TOPICS,
-    async (envelope) => {
-      console.log(`[ms-scoring] received event ${envelope.eventType} (${envelope.eventId})`);
-      // TODO (HU-04 / HU-05 - I3): route incoming event to domain service
+    [TOPICS.EDUCACION_NIVEL],
+    async envelope => {
+      const payload = education.parse(envelope.payload);
+      const date = new Date(z.string().datetime().parse(envelope.occurredAt));
+      await scoringRepository.updateEducation(payload, date);
     },
+    { fromBeginning: true },
   );
 }

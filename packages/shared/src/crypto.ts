@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { ValueTransformer } from 'typeorm';
 
-import { cifradoTransformer, hashBusqueda } from './cifrado';
+import { cifrar, cifradoTransformer, descifrar, hashBusqueda } from './cifrado';
 
 /**
  * El cifrado de columnas vive en ./cifrado.ts (cifrar, descifrar, cifradoTransformer,
@@ -14,6 +14,19 @@ export const EncryptedColumnTransformer: ValueTransformer = cifradoTransformer;
 /** @deprecated usar hashBusqueda */
 export function blindIndex(value: string): string {
   return hashBusqueda(value);
+}
+
+/**
+ * @deprecated usar cifrar. Se mantiene para ms-fraude y ms-scoring: escribe en el
+ * mismo formato que lee EncryptedColumnTransformer. La clave sale de CIFRADO_CLAVE.
+ */
+export function encryptAes256Gcm(plaintext: string): string {
+  return cifrar(plaintext);
+}
+
+/** @deprecated usar descifrar */
+export function decryptAes256Gcm(payload: string): string {
+  return descifrar(payload);
 }
 
 export function canonicalJson(value: unknown): string {

@@ -4,6 +4,7 @@ import { AppDataSource } from './config/dataSource';
 import { createApp } from './app';
 import { startConsumers } from './events/consumers/event.consumer';
 import { eventBus } from './events/producers/event.producer';
+import { startScoring } from './services/scoring.service';
 
 const PORT = Number(process.env.PORT || 3002);
 
@@ -15,33 +16,27 @@ async function bootstrap() {
     process.exit(1);
   }
 
-  try {
-    await AppDataSource.initialize();
-    await AppDataSource.runMigrations();
-    console.log('[ms-scoring] Connected to database "scoring"');
-  } catch (err) {
-    console.error('[ms-scoring] Database initialization warning:', err);
-  }
-
-  try {
-    await startConsumers();
-  } catch (err) {
-    console.warn('[ms-scoring] Kafka consumer startup skipped (broker unavailable?):', err);
-  }
-
-  const app = createApp();
-  const server = app.listen(PORT, () => {
-    console.log('[ms-scoring] listening on port ' + PORT);
+  await AppDataSource.initialize();
+  await AppDataSource.runMigrations();
+  console.log('[ms-scoring] Connected to database "scoring"');
+  const stopScoring = await startScoring();
+  void startConsumers().catch(error => {
+    console.warn('[ms-scoring] Kafka consumer startup failed:', error);
   });
 
+  const server = createApp().listen(PORT, () => console.log('[ms-scoring] listening on port ' + PORT));
   const shutdown = async () => {
-    server.close();
+    await new Promise<void>(resolve => { server.close(() => resolve()); });
+    await stopScoring();
     await eventBus.disconnect().catch(() => undefined);
-    if (AppDataSource.isInitialized) await AppDataSource.destroy();
+    await AppDataSource.destroy();
     process.exit(0);
   };
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
 }
 
-bootstrap();
+bootstrap().catch(error => {
+  console.error('[ms-scoring] startup failed:', error);
+  process.exit(1);
+});

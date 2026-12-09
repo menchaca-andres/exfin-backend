@@ -33,16 +33,16 @@ export interface ShapContribution {
 }
 
 export interface ScoringDecisionPayload {
-  evaluacionId: string;
+  evaluacionId?: string;
   solicitudId: string;
   solicitanteId: string;
   documentoHash: string;
   modeloVersion: string;
   modeloSlot: 'BLUE' | 'GREEN';
-  /** Una entrada por cada VariableModelo (ver variables-modelo.ts). */
-  variablesEntrada: Record<VariableModelo, number>;
-  pesosModelo: Record<VariableModelo, number>;
-  intercepto: number;
+  /** Nombre de variable -> valor. ms-scoring define sus nombres; VariableModelo es la referencia de I1. */
+  variablesEntrada: Record<string, number>;
+  pesosModelo: Record<string, number>;
+  intercepto?: number;
   shapValues: ShapContribution[];
   puntaje: number;
   probabilidadIncumplimiento: number;
@@ -138,7 +138,7 @@ export interface CobranzaPagoRegistradoPayload {
 export interface FraudeAlertaPayload {
   alertaId: string;
   solicitudId: string;
-  solicitanteId: string;
+  solicitanteId?: string;
   documentoHash: string;
   riesgo: NivelRiesgoFraude;
   motivos: string[];

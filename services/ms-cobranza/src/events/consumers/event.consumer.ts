@@ -1,17 +1,22 @@
-import { TOPICS, type TopicName } from '@neolend/shared';
+import { TOPICS, type CreditoDesembolsadoPayload } from '@neolend/shared';
 import { eventBus } from '../producers/event.producer';
+import { CobranzaRepository } from '../../repositories/cobranza.repository';
+import { CobranzaService } from '../../services/cobranza.service';
 
-const SUBSCRIBED_TOPICS: TopicName[] = [TOPICS.CREDITO_DESEMBOLSADO];
+export const sharedCobranzaRepo = new CobranzaRepository();
+export const sharedCobranzaService = new CobranzaService(sharedCobranzaRepo);
 
 export async function startConsumers(): Promise<void> {
-  if (SUBSCRIBED_TOPICS.length === 0) return;
+  await sharedCobranzaService.ensureSeeded();
 
-  await eventBus.subscribe(
+  await eventBus.subscribe<CreditoDesembolsadoPayload>(
     'ms-cobranza-group',
-    SUBSCRIBED_TOPICS,
+    [TOPICS.CREDITO_DESEMBOLSADO],
     async (envelope) => {
-      console.log(`[ms-cobranza] received event ${envelope.eventType} (${envelope.eventId})`);
-      // TODO (HU-08 - I5): route incoming event to domain service
+      await sharedCobranzaService.generarPlanDesdeDesembolso(envelope.payload);
+      console.log(
+        `[ms-cobranza] Plan de cuotas generado para credito ${envelope.payload.creditoId}`,
+      );
     },
   );
 }
